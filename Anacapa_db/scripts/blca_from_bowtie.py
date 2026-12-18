@@ -144,6 +144,7 @@ optional = parser.add_argument_group('other arguments')
 optional.add_argument('-p', '--muscle', help='Path to call muscle default: muscle', default='muscle')
 
 optional.add_argument("-o","--outfile",help="output file name. Default: <fasta>.blca.out",type=str)
+optional.add_argument('--seed', help="random seed for the bootstrap, for reproducible confidence values. Default: unseeded", type=int, default=None)
 optional.add_argument('--continue_mode', help="continue from a previous run by appending to the same output file", action='store_true')
 optional.add_argument("--muscle_use_diags", help="pass the diag argument to muscle", action='store_true')
 optional.add_argument("--muscle_max_iterations", help="set the max number of iterations for muscle", type=int, default=16)
@@ -169,6 +170,8 @@ max_soft_clipping_allowed = args.softclipping
 continue_mode = args.continue_mode
 muscle_use_diags = args.muscle_use_diags
 muscle_max_iterations = args.muscle_max_iterations
+if args.seed is not None:
+    random.seed(args.seed)
 
 
 levels = ["superkingdom", "phylum", "class", "order", "family", "genus", "species"]
@@ -310,7 +313,7 @@ with open(sam_file_name) as sam_file:
 
         if entry.identity_ratio_old < iset:
             possible_rejects.add(entry.qname)
-        if entry.soft_clipped_ratio > max_soft_clipping_allowed:
+        elif entry.soft_clipped_ratio > max_soft_clipping_allowed:
             possible_rejects.add(entry.qname)
         elif entry.rname not in reference_sequences:
             possible_rejects.add(entry.qname)
@@ -324,26 +327,21 @@ with open(sam_file_name) as sam_file:
 rejects = possible_rejects.difference(set(input_sequences))
 
 
-print "> 3 > Read in bowtie2 output!"
+print("> 3 > Read in bowtie2 output!")
 
 already_assigned = set()
-if continue_mode:
-    for line in open(outfile_name):
-        already_assigned.add(line.split('\t')[0])
-
+if continue_mode and os.path.exists(outfile_name):
+    with open(outfile_name) as prev:
+        for line in prev:
+            already_assigned.add(line.split('\t')[0])
     outfile = open(outfile_name, 'a')
 else:
     outfile = open(outfile_name, 'w')
 
+count = 0
 for seqn, info in input_sequences.items():
     if seqn in already_assigned:
         continue
-
-print("> 3 > Read in bowtie2 output!")
-
-count = 0
-outfile = open(outfile_name, 'w')
-for seqn, info in input_sequences.items():
     count += 1
 
     if seqn in acc2tax:
@@ -436,6 +434,8 @@ for seqn, info in input_sequences.items():
     outfile.write("\n")
 
 for seqn in rejects:
+    if seqn in already_assigned:
+        continue
     outfile.write(seqn + "\tUnclassified\n")
 
 outfile.close()

@@ -71,6 +71,8 @@ fi
 # location of the config and var files
 source $DB/scripts/anacapa_vars.sh  # edit to change variables and parameters
 source $DB/scripts/anacapa_config.sh # edit for proper configuration
+# bowtie2 threads: set BOWTIE2_THREADS in anacapa_vars.sh or the environment; defaults to all cores on this machine
+BOWTIE2_THREADS=${BOWTIE2_THREADS:-$(nproc 2>/dev/null || echo 1)}
 source "${HPC_HEADER_FILE}"
 source "${BCC_CUT_OFF}"
 
@@ -102,12 +104,12 @@ do
     echo ""
     echo "nochim_${str}${MB}.fasta exists"
     echo "end-to-end"
-    bowtie2 -x ${DB}/${MB}/${MB}_bowtie2_database/${MB}_bowtie2_index  -f -U ${OUT}/${MB}/${MB}dada2_out/nochim_${str}${MB}.fasta -S ${OUT}/${MB}/${MB}bowtie2_out/single_read_${str}_${MB}_end_to_end.sam --no-hd --no-sq --very-sensitive --end-to-end --no-unal -p 120 -k 100 --un ${OUT}/${MB}/${MB}bowtie2_out/single_read_${str}_${MB}_end_to_end_reject.fasta
+    bowtie2 -x ${DB}/${MB}/${MB}_bowtie2_database/${MB}_bowtie2_index  -f -U ${OUT}/${MB}/${MB}dada2_out/nochim_${str}${MB}.fasta -S ${OUT}/${MB}/${MB}bowtie2_out/single_read_${str}_${MB}_end_to_end.sam --no-hd --no-sq --very-sensitive --end-to-end --no-unal -p ${BOWTIE2_THREADS} -k 100 --un ${OUT}/${MB}/${MB}bowtie2_out/single_read_${str}_${MB}_end_to_end_reject.fasta
     date
     #single read local mode
     # reads that do not get hits in global alignment mode are run through local alignment.  This mode does not require the hit to be the entire length of the query.  This includes partial matches to full length references, or full matches to short references.
     echo "local"
-    bowtie2 -x ${DB}/${MB}/${MB}_bowtie2_database/${MB}_bowtie2_index  -f -U ${OUT}/${MB}/${MB}bowtie2_out/single_read_${str}_${MB}_end_to_end_reject.fasta -S ${OUT}/${MB}/${MB}bowtie2_out/single_read_${str}_${MB}_local.sam --no-hd --no-sq --very-sensitive --local --no-unal -p 120 -k 100 --un ${OUT}/${MB}/${MB}bowtie2_out/single_read_${str}_${MB}_end_to_end_and_local_reject.fasta
+    bowtie2 -x ${DB}/${MB}/${MB}_bowtie2_database/${MB}_bowtie2_index  -f -U ${OUT}/${MB}/${MB}bowtie2_out/single_read_${str}_${MB}_end_to_end_reject.fasta -S ${OUT}/${MB}/${MB}bowtie2_out/single_read_${str}_${MB}_local.sam --no-hd --no-sq --very-sensitive --local --no-unal -p ${BOWTIE2_THREADS} -k 100 --un ${OUT}/${MB}/${MB}bowtie2_out/single_read_${str}_${MB}_end_to_end_and_local_reject.fasta
     date
   else
     echo ""
@@ -126,10 +128,10 @@ then
   echo ""
   echo "nochim_unmerged${MB}.fasta files exists"
   echo "end-to-end"
-  bowtie2 -x ${DB}/${MB}/${MB}_bowtie2_database/${MB}_bowtie2_index  -f -1 ${OUT}/${MB}/${MB}dada2_out/nochim_unmerged${MB}F.fasta -2 ${OUT}/${MB}/${MB}dada2_out/nochim_unmerged${MB}R.fasta -S ${OUT}/${MB}/${MB}bowtie2_out/paired_unmerged_read_${MB}_end_to_end.sam --no-hd --no-sq --very-sensitive --end-to-end --no-unal -p 120 -k 100 --fr --rf --no-mixed --un-conc ${OUT}/${MB}/${MB}bowtie2_out/paired_unmerged_read_${MB}_end_to_end_reject.fasta --no-discordant
+  bowtie2 -x ${DB}/${MB}/${MB}_bowtie2_database/${MB}_bowtie2_index  -f -1 ${OUT}/${MB}/${MB}dada2_out/nochim_unmerged${MB}F.fasta -2 ${OUT}/${MB}/${MB}dada2_out/nochim_unmerged${MB}R.fasta -S ${OUT}/${MB}/${MB}bowtie2_out/paired_unmerged_read_${MB}_end_to_end.sam --no-hd --no-sq --very-sensitive --end-to-end --no-unal -p ${BOWTIE2_THREADS} -k 100 --fr --rf --no-mixed --un-conc ${OUT}/${MB}/${MB}bowtie2_out/paired_unmerged_read_${MB}_end_to_end_reject.fasta --no-discordant
   #unmerged pair reads local
   echo "local"
-  bowtie2 -x ${DB}/${MB}/${MB}_bowtie2_database/${MB}_bowtie2_index -f -1 ${OUT}/${MB}/${MB}bowtie2_out/paired_unmerged_read_${MB}_end_to_end_reject.1.fasta -2 ${OUT}/${MB}/${MB}bowtie2_out/paired_unmerged_read_${MB}_end_to_end_reject.2.fasta -S ${OUT}/${MB}/${MB}bowtie2_out/paired_unmerged_read_${MB}_local.sam --no-hd --no-sq --very-sensitive --local --no-unal -p 120 -k 100 --un-conc ${OUT}/${MB}/${MB}bowtie2_out/paired_unmerged_read_${MB}_end_to_end_and_local_reject.fasta --no-discordant
+  bowtie2 -x ${DB}/${MB}/${MB}_bowtie2_database/${MB}_bowtie2_index -f -1 ${OUT}/${MB}/${MB}bowtie2_out/paired_unmerged_read_${MB}_end_to_end_reject.1.fasta -2 ${OUT}/${MB}/${MB}bowtie2_out/paired_unmerged_read_${MB}_end_to_end_reject.2.fasta -S ${OUT}/${MB}/${MB}bowtie2_out/paired_unmerged_read_${MB}_local.sam --no-hd --no-sq --very-sensitive --local --no-unal -p ${BOWTIE2_THREADS} -k 100 --un-conc ${OUT}/${MB}/${MB}bowtie2_out/paired_unmerged_read_${MB}_end_to_end_and_local_reject.fasta --no-discordant
 else
   echo ""
   echo "nochim_unmerged${MB}.fasta files do not exist"
@@ -167,7 +169,7 @@ then
    ### blca
 
    echo "Run blca on sam output locally"
-   python ${DB}/scripts/blca_from_bowtie.py -i ${OUT}/${MB}/${MB}bowtie2_out/${MB}_bowtie2_all.sam -r ${DB}/${MB}/${MB}_fasta_and_taxonomy/${MB}_taxonomy.txt -q ${DB}/${MB}/${MB}_fasta_and_taxonomy/${MB}_.fasta -b ${B_VALUE} -l ${PER_MIN_LEN:=$BLCAperMINlen} -p ${DB}/muscle -n ${BOOT:=$BOOTSTRAP} -m ${MATCH:=$MUSMATCH} -f ${MISMATCH:=$MUSMISMATCH} -g ${GAPP:=$MUSGAPP}
+   python ${DB}/scripts/blca_from_bowtie.py -i ${OUT}/${MB}/${MB}bowtie2_out/${MB}_bowtie2_all.sam -r ${DB}/${MB}/${MB}_fasta_and_taxonomy/${MB}_taxonomy.txt -q ${DB}/${MB}/${MB}_fasta_and_taxonomy/${MB}_.fasta -b ${B_VALUE} -l ${PER_MIN_LEN:=$BLCAperMINlen} -p ${MUSCLE:-muscle} -n ${BOOT:=$BOOTSTRAP} -m ${MATCH:=$MUSMATCH} -f ${MISMATCH:=$MUSMISMATCH} -g ${GAPP:=$MUSGAPP}
 
 else
   for str in ${OUT}/${MB}/${MB}bowtie2_out/*.sam

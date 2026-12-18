@@ -47,7 +47,7 @@ if (file.access(path, mode = 2) != 0) {
 # Manage packages -----
 
 #1. Download packages from CRAN
-.cran_packages  <-  c("ggplot2", "plyr", "dplyr","seqRFLP", "reshape2", "tibble", "devtools", "Matrix", "mgcv")
+.cran_packages  <-  c("ggplot2", "plyr", "dplyr", "reshape2", "tibble", "devtools", "Matrix", "mgcv")
 .inst <- .cran_packages %in% installed.packages()
 if (any(!.inst)) {
   install.packages(.cran_packages[!.inst], repos = "http://cran.rstudio.com/")
@@ -57,32 +57,31 @@ if (any(!.inst)) {
 .bioc_packages <- c("phyloseq", "genefilter", "impute", "Biostrings")
 .inst <- .bioc_packages %in% installed.packages()
 if (any(!.inst)) {
-  source("http://bioconductor.org/biocLite.R")
-  biocLite(.bioc_packages[!.inst])
+  if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager", repos = "https://cloud.r-project.org")
+  BiocManager::install(.bioc_packages[!.inst], update = FALSE, ask = FALSE)
 }
 
-.dada_version = "1.6.0"
-.dada_version_gh = "v1.6"
-if("dada2" %in% installed.packages()){
-  if(packageVersion("dada2") == .dada_version) {
-    cat("congrats, right version of dada2")
-  } else {
-    devtools::install_github("benjjneb/dada2", ref=.dada_version_gh)
-  }
-}
-
-if(!("dada2" %in% installed.packages())){
-  # if the user doesn't have dada2 installed, install version 1.6 from github
-  devtools::install_github("benjjneb/dada2", ref=.dada_version_gh)
+# DADA2: any version >= 1.6 is accepted. Results can differ slightly between
+# versions because the error model has changed, so the version is logged.
+.dada_min_version = "1.6.0"
+if (!("dada2" %in% installed.packages())) {
+  if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager", repos = "https://cloud.r-project.org")
+  BiocManager::install("dada2", update = FALSE, ask = FALSE)
 }
 
 library("dada2")
-cat(paste("dada2 package version:", packageVersion("dada2")))
-if(packageVersion("dada2") != '1.6.0') {
-  stop("Please make sure you have dada version ", .dada_version, " installed")
+cat(paste("dada2 package version:", packageVersion("dada2"), "\n"))
+if (packageVersion("dada2") < .dada_min_version) {
+  stop("Please install dada2 version ", .dada_min_version, " or newer")
 }
 
-library("seqRFLP")
+# Write a two-column data frame (name, sequence) as FASTA.
+# Replaces seqRFLP::dataframe2fas; seqRFLP has been archived on CRAN.
+dataframe2fas <- function(df, file) {
+  lines <- paste0(">", df[[1]], "\n", df[[2]])
+  writeLines(lines, file)
+  invisible(lines)
+}
 library("plyr")
 library("Biostrings")
 library("reshape2")
@@ -202,7 +201,7 @@ if (paired_or_not == "paired") {
   seqtab <- makeSequenceTable(mergers)
 
 } else {
-  seqtab <- makeSequenceTable(derep_seqs)
+  seqtab <- makeSequenceTable(dada_output)
 }
 
 # Remove chimeras ----

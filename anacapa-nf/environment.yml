@@ -1,0 +1,14 @@
+name: anacapa-nf
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python>=3.9
+  - numpy
+  - cutadapt>=4.4
+  - bowtie2>=2.4
+  - muscle=3.8          # only used with --blca_aligner muscle
+  - r-base>=4.2
+  - bioconductor-dada2>=1.26
+  - bioconductor-biostrings
+  - procps-ng           # lets Nextflow report task memory use

@@ -9,6 +9,8 @@
 
 #### Developed at UCLA for the University of California Conservation Consortium's CALeDNA Program (http://www.ucedna.com/)
 
+> **Anacapa Toolkit 2 (Nextflow)** — a rewrite of the QC and Classifier modules that runs with Docker, Apptainer or conda on a laptop or cluster, fixes the BLCA identity filter, and classifies unmerged read pairs on both reads. See [`anacapa-nf/README.md`](anacapa-nf/README.md). The scripts below are the original 1.x toolkit.
+
 ## Introduction
 __Anacapa__ is an eDNA toolkit that allows users to build comprehensive reference databases and assign taxonomy to raw multilocus metabarcode sequence data. It address longstanding needs of the eDNA for modular informatics tools, comprehensive and customizable reference databases, flexibility across high-throughput sequencing platforms, fast multilocus metabarcode processing, and accurate taxonomic assignment. __Anacapa__ toolkit processes eDNA reads and assigns taxonomy using existing software or modifications to existing software. This modular toolkit is designed to analyze multiple samples and metabarcodes simultaneously from any Ilumina sequencing platform. A significant advantage of the __Anacapa__ toolkit is that it does not require that paired reads overlap, or that both reads in a pair pass QC. Taxonomy results are generated for all read types and the user can decide which read types they wish to retain for downstream analysis.
 
@@ -341,7 +343,7 @@ Arguments:
 	  	see ~/Anacapa_db/scripts/BCC_default_cut_off.sh as an example
 	-n	BLCA number of times to bootstrap: integer value (default 100)
 	-m	Muscle alignment match score: default 1
-	-f	Muscle alignment mismatch score: default 2.5
+	-f	Muscle alignment mismatch penalty: default -2.5
 	-g	Muscle alignment gap penalty: default -2
 	-k	Path to file with alternate HPC job submission parameters:  
 		  default file = ~/Anacapa_db/scripts/Hoffman2_HPC_header.sh
