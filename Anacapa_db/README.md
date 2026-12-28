@@ -321,7 +321,7 @@ Arguments:
 	  	see ~/Anacapa_db/scripts/BCC_default_cut_off.sh as an example
 	-n	BLCA number of times to bootstrap: integer value (default 100)
 	-m	Muscle alignment match score: default 1
-	-f	Muscle alignment mismatch score: default 2.5
+	-f	Muscle alignment mismatch penalty: default -2.5
 	-g	Muscle alignment gap penalty: default -2
 	-k	Path to file with alternate HPC job submission parameters:  
 		  default file = ~/Anacapa_db/scripts/Hoffman2_HPC_header.sh

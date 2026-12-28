@@ -1,0 +1,53 @@
+#!/bin/bash
+# anacapa -- launcher for the Anacapa Toolkit 2 Nextflow pipeline.
+#
+#   anacapa --input reads/ --db Anacapa_db/ --forward_primers F.txt --reverse_primers R.txt \
+#           --merge_lengths lengths.txt [--outdir results] [-profile slurm] [-resume]
+#   anacapa test [-profile ...]   run the bundled 12S example in the current folder
+#   anacapa --help                pipeline parameters
+#   anacapa --version
+#
+# Any option is passed to `nextflow run`. With the conda package or the conda
+# environment, every tool is already on PATH, so no -profile is needed on a
+# laptop; on a cluster add -profile slurm (and --slurm_queue <name>).
+set -euo pipefail
+
+self="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")" && pwd)"
+if [ -n "${ANACAPA_HOME:-}" ]; then
+    home="$ANACAPA_HOME"
+elif [ -f "$self/../share/anacapa/anacapa-nf/main.nf" ]; then
+    home="$self/../share/anacapa/anacapa-nf"   # installed by the conda package
+elif [ -f "$self/../main.nf" ]; then
+    home="$self/.."                            # run from a clone of the repository
+else
+    echo "anacapa: cannot find main.nf; set ANACAPA_HOME to the anacapa-nf folder" >&2
+    exit 1
+fi
+home="$(cd "$home" && pwd)"
+
+if ! command -v nextflow >/dev/null 2>&1; then
+    echo "anacapa: nextflow is not on PATH. Activate the conda environment (conda activate anacapa)" >&2
+    echo "         or install it: conda install -c conda-forge -c bioconda nextflow" >&2
+    exit 1
+fi
+
+case "${1:-}" in
+    test)
+        shift
+        # keep the unpacked test library in the current folder, not inside the install
+        export ANACAPA_TEST_DB="${ANACAPA_TEST_DB:-$PWD/anacapa_test_db}"
+        exec bash "$home/tests/run_test.sh" "$@"
+        ;;
+    --version|-version|version)
+        version=$(sed -n "s/^ *version *= *'\(.*\)'/\1/p" "$home/nextflow.config" | head -1)
+        echo "anacapa ${version:-unknown} ($home)"
+        nextflow -version 2>/dev/null | sed -n 's/^ *\(version .*\)/nextflow \1/p' | head -1
+        exit 0
+        ;;
+    ""|-h|--help|help)
+        exec nextflow run "$home/main.nf" --help
+        ;;
+    *)
+        exec nextflow run "$home/main.nf" "$@"
+        ;;
+esac

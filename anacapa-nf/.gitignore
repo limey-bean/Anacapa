@@ -1,0 +1,6 @@
+work/
+results*/
+.nextflow*
+tests/data/
+*.pyc
+__pycache__/

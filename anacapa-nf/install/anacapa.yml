@@ -1,0 +1,29 @@
+# Everything needed to run Anacapa Toolkit 2 in one conda environment,
+# including Nextflow and Java:
+#
+#   conda env create -f anacapa-nf/install/anacapa.yml     (or mamba / micromamba)
+#   conda activate anacapa
+#   anacapa-nf/install/anacapa --help
+#
+# Works with Miniforge, Miniconda, mamba and micromamba. Only conda-forge and
+# bioconda are used ('nodefaults'), so Anaconda's licensed 'defaults' channel
+# is never contacted.
+name: anacapa
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - nextflow>=24.04
+  - openjdk>=17
+  - python>=3.9
+  - numpy
+  - biopython           # only used with --legacy
+  - cutadapt>=4.4
+  - bowtie2>=2.4
+  - muscle=3.8          # only used with --blca_aligner muscle and --legacy
+  - r-base>=4.2
+  - bioconductor-dada2>=1.26
+  - bioconductor-biostrings
+  - procps-ng           # lets Nextflow report task memory use
+  - unzip               # for the test data
