@@ -39,6 +39,7 @@ test:
     - anacapa_blca.py --help
     - anacapa_blca_legacy.py --help
     - anacapa_primers.py --help
+    - anacapa_build_db.py --help
     - Rscript -e "library(dada2)"
     - test -f $PREFIX/share/anacapa/anacapa-nf/main.nf
 

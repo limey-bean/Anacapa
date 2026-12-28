@@ -95,7 +95,7 @@ nextflow run main.nf -profile test,docker -resume
 | `--input` | Folder of paired `fastq.gz` files matching `--reads_glob` (default `*_R{1,2}_001.fastq.gz`), **or** a CSV with columns `sample,fastq_1,fastq_2`. |
 | `--forward_primers`, `--reverse_primers` | FASTA files, one primer per marker. The header is the marker name and must match in both files, in `--merge_lengths` and in `--db`. |
 | `--merge_lengths` | Anacapa's `metabarcode_loci_min_merge_length.txt` format: `LENGTH_12S="196"`. Used to decide which non-merging pairs to keep (below). |
-| `--db` | Reference folder laid out like `Anacapa_db`: `<db>/<marker>/<marker>_bowtie2_database/<marker>_bowtie2_index.*` and `<db>/<marker>/<marker>_fasta_and_taxonomy/<marker>_taxonomy.txt` (and `<marker>_.fasta`). Markers without a library are carried through as Unclassified, with a warning. |
+| `--db` | Reference folder laid out like `Anacapa_db` (make one from [rCRUX](https://github.com/CalCOFI/rCRUX) output with `anacapa_build_db.py --marker CO1 --db Anacapa_db --fasta CO1_derep_and_clean.fasta --taxonomy CO1_derep_and_clean_taxonomy.txt`): `<db>/<marker>/<marker>_bowtie2_database/<marker>_bowtie2_index.*` and `<db>/<marker>/<marker>_fasta_and_taxonomy/<marker>_taxonomy.txt` (and `<marker>_.fasta`). Markers without a library are carried through as Unclassified, with a warning. |
 
 **Marker names must be identical everywhere.** `CO1` in the primer files
 needs `LENGTH_CO1`, `<db>/CO1/` and `CO1_bowtie2_index`. The pipeline stops
@@ -291,6 +291,7 @@ main.nf                 workflow
 modules/                qc.nf, dada2.nf, classify.nf, summary.nf
 bin/                    anacapa_primers.py, anacapa_quality_trim.py, anacapa_sort_pairs.py,
                         anacapa_dada2.R, anacapa_blca.py, anacapa_summarize.py,
+                        anacapa_build_db.py (reference library from rCRUX or other FASTA + taxonomy),
                         anacapa_blca_legacy.py (Anacapa 1.x classifier, for --legacy)
 conf/                   base.config (resources, output locations), test.config
 containers/Dockerfile   image with every tool
