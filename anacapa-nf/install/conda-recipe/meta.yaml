@@ -53,7 +53,7 @@ about:
     sorting, DADA2 ASVs (merged, unmerged pairs, forward-only and reverse-only),
     and taxonomic assignment with bowtie2 and BLCA against CRUX reference libraries.
     Includes a legacy mode that reproduces Anacapa 1.x results.
-  doc_url: https://github.com/limey-bean/Anacapa/tree/New-Master/anacapa-nf
+  doc_url: https://github.com/limey-bean/Anacapa/tree/Anacapa-v2/anacapa-nf
   dev_url: https://github.com/limey-bean/Anacapa
 
 extra:

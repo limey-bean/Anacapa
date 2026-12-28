@@ -188,19 +188,19 @@ To compare with earlier analyses, or to rerun a published dataset the way it was
 first run, use `--legacy` (or `-profile legacy`, which means `--legacy 2019`):
 
 ```bash
-nextflow run main.nf -profile docker,legacy ...          # Anacapa New-Master (2019 onward)
+nextflow run main.nf -profile docker,legacy ...          # Anacapa 1.x, former New-Master branch (2019 onward)
 nextflow run main.nf -profile docker --legacy 2018 ...   # the 2018 Zenodo / container release
 ```
 
 | `--legacy` | reproduces | identity filter (`--min_identity`, old `-b`) |
 |---|---|---|
-| `2019` | New-Master, March 2019 onward | matches / aligned columns, but **not applied** (the `if`/`elif` bug), plus the soft-clip filter |
+| `2019` | 1.x on the former New-Master branch, March 2019 onward | matches / aligned columns, but **not applied** (the `if`/`elif` bug), plus the soft-clip filter |
 | `2018` | commit a439817, August 2018: the release in the Zenodo archive that the anacapa-container uses | matches / ASV length, applied |
-| `fixed` | New-Master with the bug fixed | matches / aligned columns, applied, plus the soft-clip filter |
+| `fixed` | the same, with the bug fixed | matches / aligned columns, applied, plus the soft-clip filter |
 
 Every legacy version also restores these 1.x behaviours:
 
-- **The original classifier.** It runs as `bin/anacapa_blca_legacy.py`, ported to Python 3. With the same seed, its output is byte-identical to the original New-Master script. That script classifies unmerged pairs on the first mate only, realigns hits with MUSCLE against full references, and picks each rank independently.
+- **The original classifier.** It runs as `bin/anacapa_blca_legacy.py`, ported to Python 3. With the same seed, its output is byte-identical to the original 1.x (New-Master) script. That script classifies unmerged pairs on the first mate only, realigns hits with MUSCLE against full references, and picks each rank independently.
 - **The length filter.** `--legacy_min_length_ratio` (old `-p`/`-l`, default 0.8) compares reference length with ASV length.
 - **Forward-only and reverse-only ASVs are tabled from dereplicated reads**, not denoised.
 - **bowtie2 flags for unmerged pairs** are the old ones, with the default 500 bp maximum fragment.

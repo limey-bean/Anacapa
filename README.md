@@ -3,57 +3,79 @@
 </p>
 
 # The Anacapa Toolkit
-### last updated 11-06-2018
+### last updated December 2026 (Anacapa Toolkit 2)
 
-#### Written by Emily Curd (eecurd@g.ucla.edu), Jesse Gomer (jessegomer@gmail.com), Gaurav Kandlikar (gkandlikar@ucla.edu), Zack Gold (zjgold@ucla.edu), Max Ogden (max@maxogden.com), Lenore Pipes lpipes@berkeley.edu), and Baochen Shi (biosbc@gmail.com).
+#### Written by Emily Curd (eecurd@g.ucla.edu), Jesse Gomer (jessegomer@gmail.com), Gaurav Kandlikar (gkandlikar@ucla.edu), Zack Gold (zjgold@ucla.edu), Max Ogden (max@maxogden.com), Lenore Pipes (lpipes@berkeley.edu), and Baochen Shi (biosbc@gmail.com).
 
 #### Developed at UCLA for the University of California Conservation Consortium's CALeDNA Program (http://www.ucedna.com/)
 
-> **Anacapa Toolkit 2 (Nextflow)** — a rewrite of the QC and Classifier modules that runs with Docker, Apptainer or conda on a laptop or cluster, fixes the BLCA identity filter, and classifies unmerged read pairs on both reads. See [`anacapa-nf/README.md`](anacapa-nf/README.md). The scripts below are the original 1.x toolkit.
+> **Anacapa Toolkit 2** is a Nextflow version of the Sequence QC and Classifier modules, in [`anacapa-nf/`](anacapa-nf/). It runs on a laptop or a cluster with conda, Docker or Apptainer, fixes known bugs in the 1.x classifier, and has a legacy mode that reproduces 1.x results. The original 1.x scripts are still in [`Anacapa_db/`](Anacapa_db/); their documentation is in [`Anacapa_db/README.md`](Anacapa_db/README.md).
 
 ## Introduction
-__Anacapa__ is an eDNA toolkit that allows users to build comprehensive reference databases and assign taxonomy to raw multilocus metabarcode sequence data. It address longstanding needs of the eDNA for modular informatics tools, comprehensive and customizable reference databases, flexibility across high-throughput sequencing platforms, fast multilocus metabarcode processing, and accurate taxonomic assignment. __Anacapa__ toolkit processes eDNA reads and assigns taxonomy using existing software or modifications to existing software. This modular toolkit is designed to analyze multiple samples and metabarcodes simultaneously from any Ilumina sequencing platform. A significant advantage of the __Anacapa__ toolkit is that it does not require that paired reads overlap, or that both reads in a pair pass QC. Taxonomy results are generated for all read types and the user can decide which read types they wish to retain for downstream analysis.
+__Anacapa__ is an eDNA toolkit that allows users to build comprehensive reference databases and assign taxonomy to raw multilocus metabarcode sequence data. It addresses longstanding needs of the eDNA community for modular informatics tools, comprehensive and customizable reference databases, flexibility across high-throughput sequencing platforms, fast multilocus metabarcode processing, and accurate taxonomic assignment. The __Anacapa__ toolkit processes eDNA reads and assigns taxonomy using existing software or modifications to existing software. This modular toolkit is designed to analyze multiple samples and metabarcodes simultaneously from any Illumina sequencing platform. A significant advantage of the __Anacapa__ toolkit is that it does not require that paired reads overlap, or that both reads in a pair pass QC. Taxonomy results are generated for all read types and the user can decide which read types they wish to retain for downstream analysis.
 
-## High Level overview
+## What's new in Anacapa Toolkit 2
+
+* **Runs anywhere.** One Nextflow pipeline replaces the shell scripts, `anacapa_config.sh` and the Hoffman2 job templates. It runs on a laptop, on SLURM or other clusters, or in the cloud, and installs with conda (no admin rights needed), Docker or Apptainer.
+* **Unmerged read pairs are classified on both reads.** The 1.x classifier used only the first read of each unmerged pair. Candidate references are now compared on the part of the ASV they all cover, so reference length no longer biases the taxonomy of unmerged, forward-only and reverse-only ASVs.
+* **The `-b` identity filter works again.** A 2019 change had turned it off.
+* **Forward-only and reverse-only ASVs are denoised.** In 1.x they were the unique reads.
+* **Faster and reproducible.** Taxonomic assignment no longer realigns every ASV with MUSCLE: on a 21,000-ASV CO1 dataset it took about a minute, against 11 minutes to 2 hours for the 1.x classifier. The bootstrap is seeded, so reruns give identical results.
+* **Lineages are always consistent**, and confidence never increases from genus to species.
+* **Current software:** cutadapt 4+, DADA2 1.26+, Python 3, R 4. fastx-toolkit and Python 2 are no longer needed.
+* **Legacy mode** (`--legacy 2019` or `--legacy 2018`) reproduces Anacapa 1.x results for comparison with earlier analyses.
+
+## High level overview
 
 __Anacapa__ includes four modules:
 
-1) building reference libraries using [__CRUX__](https://github.com/limey-bean/CRUX_Creating-Reference-libraries-Using-eXisting-tools)
-2) running quality control (QC) and assigning Amplicon Sequence Variants (ASV) using Dada2 (Sequence QC and ASV Parsing),   
-3) assigning taxonomy using Bowtie 2 and a Bowtie 2 specific Bayesian Least Common Ancestor (BLCA) (Assignment) and   
-4) Running exploratory data analysis and generating ecological diversity summary statistics for a set of samples using [ranacapa](https://f1000research.com/articles/7-1734/v1).  
+1) building reference libraries using [__rCRUX__](https://github.com/CalCOFI/rCRUX) (formerly CRUX)
+2) running quality control (QC) and assigning Amplicon Sequence Variants (ASV) using DADA2 (Sequence QC and ASV Parsing),
+3) assigning taxonomy using Bowtie 2 and a Bowtie 2 specific Bayesian Least Common Ancestor (BLCA) (Assignment), and
+4) running exploratory data analysis and generating ecological diversity summary statistics for a set of samples using [ranacapa](https://f1000research.com/articles/7-1734/v1).
 
+Anacapa Toolkit 2 runs modules 2 and 3. rCRUX and ranacapa are separate R packages.
 
 <p align="center">
 <img src="Anacapa_hex copy.png" height="250" width="250">
 </p>
 
-#### Step 1: CRUX: Creating Reference libraries Using eXisting tools
+#### Step 1: rCRUX: Creating Reference libraries Using eXisting tools
 
-For full details on building reference libraries using CRUX, please refer to the CRUX Github Repository: https://github.com/limey-bean/CRUX_Creating-Reference-libraries-Using-eXisting-tools.
+Reference libraries are now built with [__rCRUX__](https://github.com/CalCOFI/rCRUX) (Curd et al. 2024), an R package that reimagines the original CRUX module of the Anacapa Toolkit. For installation and full instructions, see the rCRUX repository. Like CRUX, rCRUX relies on sequence homology and PCR primer compatibility, not keyword searches, so libraries are not limited by user-supplied metadata. Briefly, rCRUX finds seed sequences for a primer pair by in silico PCR, uses BLAST to gather related sequences from the NCBI nucleotide database, then dereplicates them and collapses ambiguous taxonomy to the lowest common agreement. The final output is a FASTA file and a taxonomy file for the metabarcode.
 
-This first part of the Anacapa toolkit uses __CRUX__ to generate reference libraries needed for taxonomic assignment.  Briefly,the output of __CRUX__ consists of two reference libraries, either unfiltered or filtered. Unfiltered libraries contain every dereplicated read found during BLAST searches. The filtered library contains only reads with robust taxonomic assignments. Specifically we refer to robust taxonomic assignments as any reads that do not have the following in their taxonomic path: 'uncultured', 'environmental', 'sample', or 'NA;NA;NA;NA'. Prebuilt __CRUX__ reference libraries (12S - MiFish, 16S - EMP, 18S V4, 18S V8-9, 18S - EMP, PITS - Plant ITS2, CO1 and FITS - Fungal ITS) [see Table 1] are available on [Google Drive](https://drive.google.com/drive/folders/0BycoA83WF7aNOEFFV2Z6bC1GM1E?usp=sharing)), and will be uploaded to Dryad upon acceptence of the Anacapa manuscript. Each library contains unique metabarcode specific reads that correspond to NCBI accession version numbers. Libraries consist of fasta files, taxonomy files, and a Bowtie 2 index library.
+To use an rCRUX library with Anacapa, convert it to an Anacapa library, which also builds the Bowtie 2 index:
+
+```bash
+anacapa_build_db.py --marker CO1 --db Anacapa_db \
+    --fasta CO1_derep_and_clean.fasta --taxonomy CO1_derep_and_clean_taxonomy.txt --threads 4
+```
+
+`--marker` must match the metabarcode name in your primer files. The same command works for any reference FASTA plus a taxonomy file (sequence ID, a tab, then the lineage separated by `;`), so custom sequences or other databases can be used as well.
+
+Prebuilt libraries made with the original CRUX (12S - MiFish, 16S - EMP, 18S V4, 18S V8-9, 18S - EMP, PITS - Plant ITS2, CO1 and FITS - Fungal ITS) [see Table 1] are archived on Dryad with the Anacapa paper ([doi:10.5061/dryad.mf0126f](https://doi.org/10.5061/dryad.mf0126f)) and on [Google Drive](https://drive.google.com/drive/folders/0BycoA83WF7aNOEFFV2Z6bC1GM1E?usp=sharing). They are already in Anacapa format. They date from 2018-2019, so a library built with rCRUX will include more recent GenBank sequences.
 
 <p align="center">
 <img src="/figures-and-tables-for-the-Github/Table_1.png">
 </p>
 
-We acknowledge that users may wish to use their own custom sequences libraries to run __Anacapa__ or add additional custom sequences to a pre-made __CRUX__ reference library. Please refer to the __CRUX__ page (https://github.com/limey-bean/CRUX_Creating-Reference-libraries-Using-eXisting-tools) for instructions to create a library from a custom set of fasta formatted reads or add reads to a CRUX formatted reference library.
+**A library only covers the amplicon it was built for.** If your primers target a different region of a gene (for example a different 16S hypervariable region, or a different part of CO1), your ASVs may not align to a prebuilt library at all. In that case, build a library for your primers with rCRUX.
 
-#### Step 2: Sequence QC and ASV Parsing using dada2
+#### Step 2: Sequence QC and ASV Parsing using DADA2
 
 <p align="center">
 <img src="dada2_QC_flow.png" height="600" width="300">
 </p>
 
-This next step of the toolkit aims to conduct standard sequence QC and generate amplicon sequence variants (ASV) from Illumina data using **dada2** (Callahan et al. 2016). ASVs are a novel solution to identifying biologically informative unique sequences in metabarcoding samples that replaces the operational taxonomic unit (OTU) framework. Unlike OTUs, which cluster sequences using an arbitrary sequence similarity (ex 97%), ASVs are unique sequence reads determined using Bayesian probabilities of known sequencing error. These unique sequences can be as little as 2 bp different, providing improved taxonomic resolution and an increase in observed diversity. Please see (Callahan et al. 2016, Amir et al. 2017) for further discussion.
+This step conducts standard sequence QC and generates amplicon sequence variants (ASVs) from Illumina data using **DADA2** (Callahan et al. 2016). ASVs are a solution to identifying biologically informative unique sequences in metabarcoding samples that replaces the operational taxonomic unit (OTU) framework. Unlike OTUs, which cluster sequences using an arbitrary sequence similarity (e.g. 97%), ASVs are unique sequence reads determined using Bayesian probabilities of known sequencing error. These unique sequences can be as little as 2 bp different, providing improved taxonomic resolution and an increase in observed diversity. Please see Callahan et al. 2016 and Amir et al. 2017 for further discussion.
 
-A key advantage of the __Anacapa__ toolkit is that is can simultaneously processes raw fastq reads for samples with single or multiple metabarcode targets generated on Illumina HiSeq and MiSeq machines. It is also not required that all samples contain reads for each metabarcode, thus allowing users to combine multiple projects or targets on the same sequencing run while only running the pipeline once.
+A key advantage of the __Anacapa__ toolkit is that it can simultaneously process raw fastq reads for samples with single or multiple metabarcode targets generated on Illumina HiSeq and MiSeq machines. Not all samples need to contain reads for each metabarcode, so users can combine multiple projects or targets on the same sequencing run while only running the pipeline once.
 
-__Anacapa__ takes raw **demultiplexed** Illumina fastq format reads (e.g. each sample has a pair of forward and reverse fastq files) and preprocesses them to assess file corruption (md5sum) and uncompresses and renames the files for readability. The QC portion of this script trims nextera and truseq adapters, removes low quality reads, and sorts reads by metabarcode primer sequence. Reads are trimmed using **cutadapt** (Martin 2011) to remove sequencing adapters from the 5' ends and sequencing adapters and primers from the 3' ends of reads.  **Fastx-toolkit** (Gordon and Hannon, 2010) is then used for quality control. Reads are retained if they have a Q ≥ 35 and are at least 100bp after adapter and 3' primer trimming. **cutadapt** is next used to sort reads by primer, and to trim additional basepairs from the end of read to increase quality going into **dada2**. Prior to running **dada2**, a custom python script sorts reads into unpaired Forward, unpaired Reverse, and unmerged read files.  The files are passed separately into **dada2**, where sequences are denoised, dereplicated, merged (where possible), and chimeric sequences removed from the data set.  
+__Anacapa__ takes raw **demultiplexed** Illumina fastq reads (each sample has a pair of forward and reverse fastq files). **cutadapt** (Martin 2011) removes sequencing adapters from the 5' ends of reads, and sequencing adapters and primers from the 3' ends of reads that run through the amplicon. Reads are then quality trimmed from the 3' end and kept if they are at least 100 bp long. The trimming rule is the same as fastx-toolkit's `fastq_quality_trimmer` at Q ≥ 35 (Gordon and Hannon 2010), which Anacapa 1.x used. **cutadapt** then sorts reads by metabarcode primer, removes the primer, and trims additional base pairs from the 3' end of reads to increase quality going into **DADA2**. Reads are then sorted into read pairs and unpaired forward and unpaired reverse reads, which are passed separately into **DADA2**, where sequences are filtered, denoised, merged (where possible), and chimeric sequences are removed.
 
+Read pairs that do not merge are kept as *unmerged* ASVs when the two reads together are shorter than the metabarcode's expected length (`--merge_lengths`), meaning the amplicon is too long for them to overlap.
 
-The input is raw Illumina metabarcode sequence data `[\*.fastq.gz]` reads, and outputs are summary tables of ASVs and taxonomy count data for multiple samples and metabarcodes (ASV table). Successful implementation of this step requires: 1) raw illumina sequencing data and 2) a set of fasta formatted files for the forward and reverse metabarcoding primers used to generate sequence data.
+The input is raw Illumina metabarcode sequence data (`*.fastq.gz`), and the outputs are ASV tables (ASV sequences and counts per sample) for each metabarcode and read type.
 
 #### Step 3: Taxonomic Assignment using Bowtie 2 and BLCA
 
@@ -61,323 +83,143 @@ The input is raw Illumina metabarcode sequence data `[\*.fastq.gz]` reads, and o
 <img src="Anacapa_class_flow.png" height="400" width="400">
 </p>
 
-This next module of the Anacapa toolkit assigns taxonomy to ASVs using **Bowtie 2** and a Bowtie 2 specific **Bayesian Least Common Ancestor** (**BLCA**) algorithm.
+This module assigns taxonomy to ASVs using **Bowtie 2** (Langmead and Salzberg 2012) and a Bowtie 2 specific **Bayesian Least Common Ancestor** (**BLCA**) algorithm. **Anacapa** considers paired merged, paired unmerged, and unpaired sequencing reads, so a fast and flexible read aligner such as Bowtie 2 is required to handle all four read types.
 
-The **Anacapa** toolkit determines the best taxonomic hits for an ASV using **Bowtie 2** (Langmead and Salzberg, 2012). **Anacapa** considers paired merged, paired unmerged, and unpaired sequencing reads, and thus a fast and flexible read aligner, such as Bowtie 2, is required to handle all four read types.  
+All ASVs are first globally (end-to-end) aligned against the reference library using **Bowtie 2**. Any ASV that fails to align is then aligned locally. The best hits (up to 100) are then processed with **BLCA** to assign taxonomy. The Bowtie 2 BLCA algorithm was adapted from https://github.com/qunfengdong/BLCA (Gao et al. 2017). Hits are filtered by identity and query coverage. Each ASV is scored against each remaining hit, and the reliability of each taxonomic rank is evaluated with bootstrap confidence scores. Unmerged pairs are scored on both reads together.
 
-All ASVs are first globally aligned against the **CRUX** database using **Bowtie 2**. Any ASV that fail to align are then aligned locally. The best hits (the top 100 **Bowtie 2** returns) are then processed with **BLCA** script to assign taxonomy. The **Bowtie 2 BLCA** algorithm was adapted from https://github.com/qunfengdong/BLCA. **BLCA** uses pairwise sequence alignment to calculate sequence similarity between query sequences and reference library hits. Taxonomy is assigned based on the lowest common ancestor of multiple reference library hits for each query sequence. The reliability of each taxonomic assignment is then evaluated through bootstrap confidence scores [Gao et al. 2017].
-
-Successful implementation of this script requires an ASV table (summary table) with the following columns : ASV number, Sequence, and one column for each sample in the study. The output is multiple ASV tables for each metabarcode, and both global and local alignments.
-
+The output is a taxonomy table for each metabarcode, plus summary tables at each bootstrap confidence cut-off (40 to 100 by default).
 
 #### Step 4: ranacapa: Data exploration
-This portion generates ecological diversity summary statistics for a set of samples (Kandlikar et al. 2018).
 
-The last step of the **Anacapa** Pipeline conducts exploratory data analysis to provide a first pass look at sequencing depth, taxonomic assignments, and generated data tables. This analysis is not meant for publication, but solely as a first stab at visualization of your data. This is helpful in identifying potential glaring errors or contamination, and identifying patterns worth investigating further through more robust analysis. We highly encourage data exploration before further analysis as different parameters within the **Anacapa** pipeline may produce differences in downstream results and these parameters will vary by project, stringency of taxonomic assignment, and users opinions. The exploratory_analysis.R script uses a variety of **R** packages, relying heavily on __phyloseq__, __vegan__, and __ggplot2__. See below for full list of R package dependencies and scripts. The output from reformat_summary_for_R.py is an ASV table with assigned taxonomy, or a summary table with taxonomy reported and is the input used for the exploratory_analysis.R script. In addition, the user supplies an input metadata table that only requires the first column be sample names. Users can include any type of metadata including categorical, continuous, and discete variables. The first step of the R script is to convert the input files into a **Phyloseq** class object. We then generate bar plots looking at total number of observed classes and relative abundance of each class. We then generate rarefaction curves, alpha diversity boxplots to observe total number of taxa and Shannon diversity, and alpha diversity statistics. In addition, we calculate Jaccard and Bray-Curtis distance matrices and conduct NMDS ordination plots, network map, heat maps, and ward-linkage maps. Each of the above analyses are repeated with different grouping for each metadata column. In addition we conduct two betadiversity statistical tests, pairwise adonis and betadisp from the vegan package. Again each analyses is repeated across groupings of each metadata column.
+[ranacapa](https://github.com/gauravsk/ranacapa) (Kandlikar et al. 2018) conducts exploratory data analysis on __Anacapa__ output, to provide a first look at sequencing depth, taxonomic assignments, and diversity. This analysis is not meant for publication, but as a first visualization of your data. It is helpful for identifying glaring errors or contamination, and patterns worth investigating further through more robust analysis. We highly encourage data exploration before further analysis, as different parameters within the **Anacapa** pipeline may produce differences in downstream results, and these parameters will vary by project, stringency of taxonomic assignment, and users' opinions. The `*_ASV_raw_taxonomy_<cutoff>.txt` tables, together with a metadata table whose first column is sample names, are the input for ranacapa.
 
-# Installing the Anacapa toolkit
+# Installing the Anacapa Toolkit
 
-Anacapa Toolkit scripts for CRUX, Anacapa Sequence QC and ASV Parsing using dada2 and Taxonomic Assignment using Bowtie 2 and BLCA can be run locally on a personal computer (-l see optional arguments below), or in a High Performance Computing Environment (HPC).
+You need Nextflow, Java and the tools that Anacapa uses. Choose one of the following.
 
-To install Anacapa and its dependencies see the instructions below. Alternatively, Anacapa can be downloaded with all of its dependencies in a Singularity container that was developed specifically for Anacapa by Code for Science and Society (https://codeforscience.org/).For instructions on how to run Anacapa in the Singularity container in a linux environment or on a Mac or PC in a virtual environment on see https://github.com/datproject/anacapa-container and  http://www.ucedna.com/software/.
+**A. conda (recommended; no admin rights needed, works on most university clusters).**
+Install [Miniforge](https://github.com/conda-forge/miniforge) if you don't already have conda. Many HPC centres now ask users to install Miniforge rather than Anaconda or Miniconda, because of Anaconda's license terms for its `defaults` channel. Miniconda, mamba and micromamba also work, because the Anacapa environment uses only the conda-forge and bioconda channels.
 
- __ranacapa__ instructions and scripts can be accessed at https://github.com/gauravsk/ranacapa.
-
-
-# Running Anacapa Sequence QC and ASV Parsing using dada2 and Taxonomic Assignment using Bowtie 2 and BLCA scripts
-
-## Required Programs and Dependencies
-### Anacapa_db folder
-
-  * **anacapa_QC_dada2.sh**
-	  * _This script runs  QC and ASV generation to generate ASV tables_
-  * **anacapa_classifier.sh**
-	  * _This script runs Bowtie 2 and BLCA to assign taxonomy_
-  * **forward_primers.txt**
-  * **reverse_primers.txt**
-  * **metabarcode_loci_min_merge_length.txt**
-
-  **NOTE**
-
->The Forward and reverse primer and metabarcode loci length files in the Anacapa_db folder will be run with the anacapa_QC_dada2.sh script unless the user over rides these by specifying alternative files as arguments (see optional arguments below).  
->Default primers: 12S (MiFish-U: F and R), 16S (V4: 515F and 806R), 18S (V9: Euk_1391f EukBr), PITS (Plant ITS2: ITS-S2F and ITS-S3R), CO1 (mlCOIintF and jgHCO2198), and FITS (Fungal ITS: ITS5 and 5.8S).  See Table 1 for details.
->It is **VERY IMPORTANT** that these files reflect your data set!
->If there is homology between primers sets, data may be processed as a metabarcode not included in dataset.
-
-* **scripts/**
-    * Contains the scripts required to run anacapa_QC_dada2.sh and anacapa_classifier.sh
-
-### Dependencies
-
-To run __Anacapa__, you need to install or be able to load (in the case of an HPC) the following programs.
-
-1. __cutadapt__ (Version: 1.16): http://cutadapt.readthedocs.io/en/stable/index.html
-
-2. __fastxtoolkit__ (Version: 0.0.13) http://hannonlab.cshl.edu/fastx_toolkit/
-
-3. __anaconda/python2-4.2__
-	* make sure biopython is installed http://biopython.org/wiki/Packages
-	* We recommend downloading using conda from [Anaconda](https://www.anaconda.com/)
-
-4. __R (Version 3.4.2)__
-   * Cran Packages
-	 * __ggplot2__
-	 * __plyr__
-	 * __dplyr__
-	 * __seqRFLP__
-	 * __reshape2__
-	 * __tibble__
-	 * __devtools__
-	 * __Matrix__
-	 * __mgcv__
-	 * __readr__
-	 * __stringr__
-	 * __vegan__
-	 * __plotly__
-	 * __optparse__
-	 * __ggrepel__
-	 * __cluster__
- * __BIOCLITE__ Packages http://bioconductor.org/biocLite.R
-	* __phyloseq__
-	* __genefilter__
-	* __impute__
-	* __Biostrings__
- * __dada2__ (Version 1.6) https://github.com/benjjneb/dada2
-
-
-5. __Bowtie 2__: http://bowtie-bio.sourceforge.net/bowtie2/index.shtml
-	* We recommend downloading using conda
-
-6. __muscle__: https://www.drive5.com/muscle/downloads.htm
-	* version muscle3.8.31
-	* **!!!!!__muscle must be installed within the anacapa_db folder__!!!!!**
-  * __muscle__ sets your read name character length to a maximum of 32 characters. Make sure your ASV names are shorter than 32 characters. To change this can be fixed by changing the aln.cppmfile for the __muscle__ source code and then recompile the program. On line 9 of aln.cpp change: const int MAX_NAME = INSERT_NEW_MAX_LENGTH;
-
-#### Special note for UCLA Hoffman2 Cluster users
-  _Hoffman users running the QC dada2 need to do the following before dada2 will run_
-  ```
-  qrsh
-  module load R/3.4.2
-  module load gcc/6.3.0
-  R
-  source("https://bioconductor.org/biocLite.R")
-  biocLite(suppressUpdates = FALSE)
-  ```
-  When given this option "would you like to use a personal library" say "y"
-  This is the reason that it is not possible to install this in the R script.
-  ```
-  biocLite("ShortRead", suppressUpdates = FALSE)
-  biocLite("devtools")
-  ```
-  You may need to install MASS, mgcv, and rpart.
-  ```
-  install.packages("MASS")
-  install.packages("mgcv")
-  install.packages("rpart")
-  ```
-
-  Installing these dependencies may take a very long time.
-
-  If you are have problems installing RcppParallel, run the following commands:
-  ```
-  module load R/3.4.0
-  R
-
-  # at the R prompt issue:
-  install.packages('BH',dependencies=TRUE)
-
-  # exit R and run:
-  export tbb_os=linux
-  git clone --depth 1 https://github.com/RcppCore/RcppParallel
-
-  # edit the file RcppParallel/src/tbb/build/linux.gcc.inc
-  # and comment out (by adding a # symbol at the beginning of each line) the following lines:
-  ifneq (,$(shell gcc -dumpversion | egrep  "^(4\.[8-9]|[5-9])"))
-    RTM_KEY = -mrtm
-  endif
-
-  # save the file and issue:
-  R CMD build RcppParallel
-  R CMD INSTALL RcppParallel_4.4.1.tar.gz
-  ```
-
-  Biopython must also be installed.
-
-  ```
-  module load anaconda
-  pip install biopython --user
-  ```
-  Replace "`user`" with your Hoffman2 user name
-
-### CRUX Databases
-Download taxonomy reference libraries from this google drive folder:
-https://drive.google.com/drive/folders/0BycoA83WF7aNOEFFV2Z6bC1GM1E?usp=sharing
-
-Users can also make their own libraries using CRUX scripts. For example, Silva and greengeens libraries can easily be converted to __Anacapa__ compatible libraries. See https://github.com/limey-bean/CRUX_Creating-Reference-libraries-Using-eXisting-tools/tree/master/crux_release_V1_db/scripts for documentation.
-
-To run anacapa_classifier.sh, the CRUX formatted reference library folders must be located to the Anacapa_db folder.
-
-
-## Running Anacapa
-
-*Note*: A complete set of input files required for Anacapa and the output files produced by Anacapa are available [here](https://github.com/limey-bean/Anacapa/tree/New-Master/Example_data).
-
-__Anacapa__ can be run in either local (`-l`) or HPC default mode (`-u`). Local mode is for personal computers and servers.  Default mode is for High Performance Computing environments with Univa Grid Engine or similar scheduler (e.g. Hoffman2 at UCLA).
-
-### Preparing the anacapa_config.sh file
-
-Before running the __Anacapa__ toolkit, please double-check the `anacapa_config.sh` file and update the appropriate paths. For running local mode on a personal machine or virutual box set `CUTADAPT ="cutadapt"`, and  `MUSCLE="muscle"`; replace all other values to `""`. Double check that all dependencies work in the terminal. This is the key for success.
-
-
-### Running _anacapa_QC_dada2.sh_
-
-```
-/bin/bash ~/Anacapa_db/anacapa_QC_dada2.sh -h
-
-<<< Anacapa: Sequence QC and ASV Parsing >>>
-
-The purpose of these script is to process raw fastq or fastq.gz files from an Illumina HiSeq or MiSeq.  It removes 3' and 5' sequencing artifacts and 5' metabarcode primers (cutadapt), removes low quality base pairs and short reads (fastX-toolkit), sorts reads by 3' metabarcode primers prior to trimming (cutadapt), and uses dada2 to denoise, dereplicate, merge and remove chimeric reads
-
-	For successful implementation
-		1. Make sure you have all of the dependencies and correct paths in the anacapa_config.sh file
-		2. Add the Metabarcode locus specific CRUX reference libraries to the Anacapa_db folder
-		3. All parameters can be modified using the arguments below.  Alternatively, all parameters can be altered in the anacapa_vars.sh folder
-
-Arguments:
-- Required for either mode:
-	-i	path to .fastq.gz files, if files are already uncompressed use flag -g (see below)
-	-o	path to output directory
-	-d	path to Anacapa_db
-	-a	Illumina adapter type: nextera, truseq, or NEBnext
-	-t	Illumina Platform: HiSeq (2 x 150) or MiSeq ( >= 2 x 250)
-
- - Optional:
- 	-u	If running on an HPC (e.g. UCLA's Hoffman2 cluster), this is your username: e.g. eecurd
-	-l	If running locally: -l  (no argument needed)
- 	-f	path to file with forward primers in fasta format
-    		e.g.	 >16s
-    			     GTGYCAGCMGCCGCGGTAA
-			         >18S
-			         GTACACACCGCCCGTC
-	-r	path to file with reverse primers in fasta format
-    		e.g. 	 >16s
-    			     GGACTACNVGGGTWTCTAAT
-    			     >18S
-			         TGATCCTTCTGCAGGTTCACCTAC
-	-g	If .fastq read are uncompressed: -g (no argument need)
-	-c	To modify the allowed cutadapt error for 3' adapter and 5' primer adapter trimming: 0.0 to 1.0
-      (default 0.3)
-      -p  To modify the allowed cutadapt error 3' primer sorting and trimming: 0.0 to 1.0 (default 0.3)
-      -q  To modify the minimum quality score allowed: 0 - 40 (default 35)
-	-m	To modify the minimum length after quality trimming: 0 - 300 (default 100)
-	-x	To modify the additional 5' trimming of forward reads: 0 - 300 (default HiSeq 10, default MiSeq 20)
-	-y	To modify the additional 5' trimming of reverse reads: 0 - 300 (default HiSeq 25, default MiSeq 50)
-	-b	To modify the number of occurrences required to keep an ASV: 0 - any integer (default 0)
-	-e	File path to a list of minimum length(s) required for paired F and R reads to overlap
-		  (length of the locus - primer length + 20 bp). The user should take into account variability in amplicon
-		    region (e.g.The amplicon size for 18S 1389f-1510r is ~260 +/- 50 bp) and make appropriate allowances.
-          e.g.  LENGTH_16S="235"
-                LENGTH_18S="200"
-                -k  Path to file with alternate HPC job submission parameters:
-                  default file = ~/Anacapa_db/scripts/Hoffman2_HPC_header.sh
-                  modifiable template file = ~/Anacapa_db/scripts/anacapa_qsub_templates.sh
-
- - Other:
-	-h	Shows program usage then quits
-
-
-```
-__NOTE__: Script does not check that the user provided optional argument are within the correct values range. __Please use care when entering arguments.__
-
-#### An example local mode script with the required arguments:
-```
-/bin/bash ~/Anacapa_db/anacapa_QC_dada2.sh -i <input_dir> -o <out_dir> -d <database_directory> -a <adapter type (nextera or truseq)> -t <illumina run type HiSeq or MiSeq> -l
+```bash
+git clone https://github.com/limey-bean/Anacapa.git
+conda env create -f Anacapa/anacapa-nf/install/anacapa.yml
+conda activate anacapa
+export PATH="$PWD/Anacapa/anacapa-nf/install:$PATH"    # adds the `anacapa` command
+anacapa test                                            # runs the 12S example in the current folder
 ```
 
-#### An example HPC mode script with the required arguments:
-```
-/bin/bash ~/Anacapa_db/anacapa_QC_dada2.sh -i <input_dir> -o <out_dir> -d <database_directory> -a <adapter type (nextera or truseq)> -t <illumina run type HiSeq or MiSeq> -u eecurd
-```
+**B. Containers.** Build the image once, then add `-profile docker` (or `-profile apptainer` / `-profile singularity` on clusters) to any run:
 
-#### The output of the anacapa_QC_dada2.sh is as follows:
-  * Output directory based on user designated name
-    * Subdirectories for each metabarcode target
-	   * Subdirectory for clean sorted data called "`<metabarcode>\_sort_by_read_type`"
-     * Subdirectory for dada2 processed data called "`<metabarcode>dada2_out`"
-    * Subdirectory for run information called "`Run_info`"
-      * Subdirectory for cutadapt logs called "`cutadapt_out`"
-      * Subdirectory for cutadapt primers and adapters called "`cutadapt_primers_and_adapters`"
-      * Subdirectory for dada2 logs called "`dada2_out`"
-      * the .md5sum file for the raw sequences
-      * Subdirectory for general Anacapa run logs called  "`run_logs`"
-      * Subdirectory Anacapa run scripts called "`runscripts`"
-
-### Running _anacapa_classifier.sh_
-```
-/bin/bash ~/Anacapa_db/anacapa_classifier.sh -h
-
-<<< Anacapa: Taxonomic Assignment using Bowtie 2 and BLCA >>>
-
-The purpose of this script is assign taxonomy to ASVs generated in the Sequence QC and ASV Parsing script. ASV files are mapped to CRUX reference libraries using Bowtie 2, taxonomy is assigned using BLCA, and summary tables are given.
-
-	For successful implementation
-		1. Make sure you have all of the dependencies and correct paths in the anacapa_config.sh file
-		2. Add the Metabarcode locus specific CRUX reference libraries to the Anacapa_db folder
-		3. All parameters can be modified using the arguments below.  Alternatively, all parameters
-       can be altered in the anacapa_vars.sh folder
-
-Arguments:
-- Required for either mode:
-	-o	path to output directory generated in the Sequence QC and ASV Parsing script
-	-d	path to Anacapa_db
-
-- Optional:
- 	-u	If running on an HPC (e.g. UCLA's Hoffman2 cluster), this is your username: e.g. eecurd
-	-l	If running locally: -l  (no argument needed)
-  -b	Percent of mismatch allowed between the query and subject for BLCA: 0.0 to 1.0 (default 0.8)
-  -p	Minimum percent of length of the subject relative to the query for BLCA: 0.0 to 1.0 (default 0.8)
-	-c	A list of BCC cut-off values to report taxonomy: "0 to 100" quotes required
-      (default "40 50 60 70 80 90 95")
-		  The file must contain the following format: PERCENT="40 50 60 70 80 90 95 100"
-		  Where the value may differ but the PERCENT="values" is required
-	  	see ~/Anacapa_db/scripts/BCC_default_cut_off.sh as an example
-	-n	BLCA number of times to bootstrap: integer value (default 100)
-	-m	Muscle alignment match score: default 1
-	-f	Muscle alignment mismatch penalty: default -2.5
-	-g	Muscle alignment gap penalty: default -2
-	-k	Path to file with alternate HPC job submission parameters:  
-		  default file = ~/Anacapa_db/scripts/Hoffman2_HPC_header.sh
-		  modifiable template file = ~/Anacapa_db/scripts/anacapa_qsub_templates.sh
-
-- Other:
-	-h	Shows program usage then quits
-
+```bash
+cd Anacapa/anacapa-nf
+docker build --platform linux/amd64 -t anacapa-nf:2.0.0 -f containers/Dockerfile .
 ```
 
-__NOTE__: Script does not check that the user provided optional argument are within the correct values range. __Please use care when entering arguments.__
+**C. Nextflow only.** With only Nextflow installed, add `-profile conda` (or `-profile mamba`) to a run. Nextflow creates the tool environment from `environment.yml` the first time.
 
-#### An example local mode script with the required arguments:
+The pipeline runs on macOS (Intel and Apple Silicon) and Linux. On Windows, use WSL.
+
+# Running Anacapa
+
+```bash
+anacapa --input /path/to/fastq_folder \
+        --db /path/to/Anacapa_db \
+        --forward_primers forward_primers.txt \
+        --reverse_primers reverse_primers.txt \
+        --merge_lengths metabarcode_loci_min_merge_length.txt \
+        --adapter nextera --platform MiSeq \
+        --outdir results
 ```
-/bin/bash ~/Anacapa_db/anacapa_classifier.sh -o <out_dir_for_anacapa_QC_run> -d <database_directory> -u <hoffman_account_user_name> -l
+
+`anacapa` passes every option to `nextflow run`, so the same command works as `nextflow run Anacapa/anacapa-nf/main.nf ...`. Useful additions:
+
+* `-resume` reruns only the steps whose inputs or settings changed. For example, after changing `--min_identity` only taxonomic assignment and the tables are rerun.
+* `-profile slurm --slurm_queue <partition>` sends each step to a SLURM cluster as a separate job. Combine it with a container profile if needed: `-profile slurm,apptainer`.
+* `--max_cpus 8 --max_memory 16.GB` sets the most any one step may use (defaults: 4 CPUs, 8 GB).
+* `anacapa --help` lists the main options. Every parameter is described in [`anacapa-nf/README.md`](anacapa-nf/README.md).
+
+A complete set of example input files, and the output Anacapa 1.x produced from them, is in [`Example_data/`](Example_data/). `anacapa test` runs that 12S example.
+
+## Inputs
+
+* **`--input`**: a folder of demultiplexed paired fastq files named like `<sample>_R1_001.fastq.gz` / `<sample>_R2_001.fastq.gz` (change the pattern with `--reads_glob`, e.g. `'*_R{1,2}.fastq'` for uncompressed files), or a CSV file with columns `sample,fastq_1,fastq_2`.
+* **`--forward_primers`, `--reverse_primers`**: fasta files with one primer per metabarcode; the header is the metabarcode name. Defaults for the CALeDNA primer sets are in `Anacapa_db/forward_primers.txt` and `Anacapa_db/reverse_primers.txt`: 12S (MiFish-U), 16S (V4: 515F and 806R), 18S (V9: Euk_1391f and EukBr), PITS (Plant ITS2: ITS-S2F and ITS-S3R), CO1 (mlCOIintF and jgHCO2198) and FITS (Fungal ITS: ITS5 and 5.8S). See Table 1.
+* **`--merge_lengths`**: the minimum length for paired reads to overlap, per metabarcode (length of the locus − primer length + 20 bp), e.g. `LENGTH_16S="235"`. Allow for length variation in your amplicon (e.g. 18S 1389f-1510r is ~260 ± 50 bp). The defaults are in `Anacapa_db/metabarcode_loci_min_merge_length.txt`.
+* **`--db`**: a folder of reference libraries, one folder per metabarcode: `<db>/<metabarcode>/<metabarcode>_bowtie2_database/` and `<db>/<metabarcode>/<metabarcode>_fasta_and_taxonomy/`. `anacapa_build_db.py` makes this layout from rCRUX output (see Step 1). The prebuilt libraries already have it, so `Anacapa_db/` can be used directly once they are unzipped into it.
+* **`--adapter`**: `nextera`, `truseq` or `NEBnext`. **`--platform`**: `MiSeq` or `HiSeq`, which sets how many bases are trimmed from the 3' ends.
+
+> It is **VERY IMPORTANT** that the primer and length files reflect your data set. Only list the metabarcodes you sequenced: if primer sets share sequence, reads may be sorted into a metabarcode that is not in your data, and every extra primer slows the run.
+> Metabarcode names must be **identical** everywhere: `CO1` in the primer files needs `LENGTH_CO1` and a `CO1` folder in `--db`. "COI" and "CO1" are different names.
+
+## Outputs
+
+```
+results/
+  <metabarcode>/
+    <metabarcode>dada2_out/        ASV tables and fasta files: merged, unmerged (F and R), forward, reverse
+    <metabarcode>bowtie2_out/      Bowtie 2 alignments and BLCA results
+    <metabarcode>_taxonomy_tables/
+      <metabarcode>_ASV_taxonomy_brief.txt      ASV, counts per sample, taxonomy, confidence per rank, NCBI accessions
+      <metabarcode>_ASV_taxonomy_detailed.txt   as above plus ASV sequences, read type, best identity and coverage
+      Summary_by_percent_confidence/<cutoff>/
+        <metabarcode>_ASV_raw_taxonomy_<cutoff>.txt     each ASV with its taxonomy at that confidence
+        <metabarcode>_ASV_sum_by_taxonomy_<cutoff>.txt  counts per taxon per sample
+  run_info/                        read counts through QC and DADA2, cutadapt logs, primer files
+  pipeline_info/                   run report, timeline and resource use
 ```
 
-#### An example HPC mode script with the required arguments:
-```
-/bin/bash ~/Anacapa_db/anacapa_classifier.sh -o <out_dir_for_anacapa_QC_run> -d <database_directory> -u <hoffman_account_user_name>
-```
+## Options for Anacapa 1.x users
 
-#### The output of the anacapa_classifier.sh is as follows:
-  * In the output directory based on user designated name
-    * In the subdirectories for each metabarcode target
-      * Subdirectory containing the the taxonomy output files called `<metabarcode>\_taxonomy_tables`
-        * Two files that summaries of the taxonomic classification
-          * The Brief file contains for each ASV: ASV number, the counts per read, full taxonomic path, the bootstrap confidence for each taxonomic rank, and the NCBI accession numbers for all reads included generating the taxonomic classification
-          * The Detailed file contains for each ASV: ASV number, ASV sequence(s),  the counts per read, whether the Bowtie 2 found a single or multiple hits, the type of Bowtie 2 alignment (global/end-to-end or local), the best percent id for a Bowtie 2 hit, the length of the input sequence, full taxonomic path, the bootstrap confidence for each taxonomic rank, and the NCBI accession numbers for all reads included generating the taxonomic classification
-      * Subdirectories where the taxonomy tables are summarized by the bootstrap confidence (100-40).
-        * Within each subdirectory there are two files
-          * A raw taxonomy file that gives the ASV number, the count per sample and the taxonomic path to the bootstrap confidence indicated
-          * A summary taxonomy file that gives the taxonomic path to the bootstrap confidence indicated and the count of that taxonomic path per sample
+| Anacapa 1.x | Anacapa Toolkit 2 |
+|---|---|
+| `anacapa_QC_dada2.sh` then `anacapa_classifier.sh` | one command: `anacapa ...` |
+| `anacapa_config.sh`, `-l` (local), `-u` (HPC user), `-k` (job header) | not needed; `-profile slurm` for a cluster, `-c my.config` for custom cluster settings |
+| `-i`, `-o`, `-d` | `--input`, `--outdir`, `--db` |
+| `-a`, `-t` | `--adapter`, `--platform` |
+| `-f`, `-r`, `-e` (QC) | `--forward_primers`, `--reverse_primers`, `--merge_lengths` |
+| `-g` (uncompressed reads) | `--reads_glob '*_R{1,2}_001.fastq'` |
+| `-c`, `-p` (QC cutadapt errors) | `--qc_error`, `--primer_error` |
+| `-q`, `-m` | `--min_quality`, `--min_length` |
+| `-x`, `-y` (bases trimmed from the 3' end of F and R reads) | `--trim_f`, `--trim_r` |
+| `-b` (QC: occurrences to keep an ASV) | `--min_asv_abundance` |
+| `-b` (classifier: minimum identity) | `--min_identity` |
+| `-p` (classifier: reference length / query length) | `--min_coverage`, which is true query coverage; the old filter is `--legacy_min_length_ratio` in legacy mode |
+| `-c` (confidence cut-offs) | `--confidence_cutoffs 40,50,60,70,80,90,95,100` |
+| `-n` | `--bootstraps` |
+| `-m`, `-f`, `-g` (alignment scores) | `--match_score`, `--gap_score`, `--substitution_score`. In 1.x, `-f` ("mismatch") was applied to gaps and `-g` ("gap") to substitutions; the defaults keep that scoring |
 
+## Legacy mode: reproducing Anacapa 1.x results
 
-#### Using an alternative adapter type
-Currently, Anacapa is set up to handle the following Illumina adapter types: nextera, truseq, or NEBnext. However, the scripts can be modified to accept any adapter type. First, users must update the forward and reverse adapter.txt files in Anacapa_db/adapters_and_PrimAdapt_rc/ (G_insertprimername_Reverse_adapter.txt, and g_insertprimername_Forward_adapter.txt). Second, users must update Anacapa_db/scripts/anacapa_format_primers_cutadapt.py to include the reverse and forward compliments of the adapter following the same formatting as the other primers in the script.
+To compare with earlier analyses, add `--legacy`:
+
+* `--legacy 2019` (or `-profile legacy`): Anacapa 1.x as on the former New-Master branch, March 2019 onward. In this version the `-b` identity filter has no effect.
+* `--legacy 2018`: the August 2018 release in the Zenodo archive used by the Anacapa Singularity container. `-b` is applied, with identity = matches / ASV length.
+* `--legacy fixed`: the same, with the `-b` bug fixed.
+
+Legacy mode runs the original classifier and restores the other 1.x behaviours. It cannot bring back the old versions of DADA2 and cutadapt, so read counts per ASV may differ slightly. See [`anacapa-nf/README.md`](anacapa-nf/README.md#legacy-mode-reproducing-anacapa-1x-results) for details.
+
+## The original Anacapa 1.x scripts
+
+The 1.x shell scripts (`anacapa_QC_dada2.sh`, `anacapa_classifier.sh`) are still in [`Anacapa_db/`](Anacapa_db/), with fixes for the bugs listed above. They are no longer developed. Their documentation, including dependencies and the Hoffman2 notes, is in [`Anacapa_db/README.md`](Anacapa_db/README.md). The [Anacapa Singularity container](https://github.com/datproject/anacapa-container) runs the August 2018 version.
+
+# Citing Anacapa
+
+Curd EE, Gold Z, Kandlikar GS, Gomer J, Ogden M, O'Connell T, Pipes L, Schweizer TM, Rabichow L, Lin M, Shi B, Barber PH, Kraft N, Wayne R, Meyer RS (2019). Anacapa Toolkit: An environmental DNA toolkit for processing multilocus metabarcode datasets. *Methods in Ecology and Evolution* 10(9): 1469–1475. https://doi.org/10.1111/2041-210X.13214
+
+If you build libraries with rCRUX, please cite Curd et al. 2024. Please also cite the tools Anacapa uses: cutadapt (Martin 2011), DADA2 (Callahan et al. 2016), Bowtie 2 (Langmead and Salzberg 2012), BLCA (Gao et al. 2017), Nextflow (Di Tommaso et al. 2017), and ranacapa (Kandlikar et al. 2018) if you use it.
+
+## References
+
+* Amir A et al. (2017) Deblur rapidly resolves single-nucleotide community sequence patterns. *mSystems* 2: e00191-16.
+* Callahan BJ et al. (2016) DADA2: High-resolution sample inference from Illumina amplicon data. *Nature Methods* 13: 581–583.
+* Curd EE, Gal L, Gallego R, Silliman K, Nielsen S, Gold Z (2024) rCRUX: A rapid and versatile tool for generating metabarcoding reference libraries in R. *Environmental DNA*. https://doi.org/10.1002/edn3.489
+* Di Tommaso P et al. (2017) Nextflow enables reproducible computational workflows. *Nature Biotechnology* 35: 316–319.
+* Gao X, Lin H, Revanna K, Dong Q (2017) A Bayesian taxonomic classification method for 16S rRNA gene sequences with improved species-level accuracy. *BMC Bioinformatics* 18: 247.
+* Gordon A, Hannon GJ (2010) Fastx-toolkit. http://hannonlab.cshl.edu/fastx_toolkit/
+* Kandlikar GS et al. (2018) ranacapa: An R package and Shiny web app to explore environmental DNA data with exploratory statistics and interactive visualizations. *F1000Research* 7: 1734.
+* Langmead B, Salzberg SL (2012) Fast gapped-read alignment with Bowtie 2. *Nature Methods* 9: 357–359.
+* Martin M (2011) Cutadapt removes adapter sequences from high-throughput sequencing reads. *EMBnet.journal* 17: 10–12.
+
+# License
+
+MIT; see [`license.txt`](license.txt).
