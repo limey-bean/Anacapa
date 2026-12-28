@@ -90,7 +90,11 @@ def main():
     details = read_details(a.details)
     samples = []
     asvs = []  # (id, read_type, seq, seqF, seqR, {sample: count})
-    for path in a.asv_tables:
+    def type_order(path):  # same row order every run: merged, unmerged, forward, reverse
+        name = os.path.basename(path)
+        return next((i for i, t in enumerate(READ_TYPES) if name.startswith("nochim_" + t)), len(READ_TYPES))
+
+    for path in sorted(a.asv_tables, key=type_order):
         header, rows = read_table(path)
         if not header:
             continue

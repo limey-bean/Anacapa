@@ -135,7 +135,8 @@ workflow {
     def blca_by_marker = BLCA.out.results.groupTuple()
     SUMMARIZE(
         tables_by_marker.join(blca_by_marker, remainder: true)
-            .map { m, tables, outs, dets -> tuple(m, tables, outs ?: [], dets ?: []) })
+            // a marker with no BLCA results (no reference library) arrives as [marker, tables, null]
+            .map { row -> tuple(row[0], row[1], row.size() > 2 && row[2] ? row[2] : [], row.size() > 3 && row[3] ? row[3] : []) })
 
     READ_TRACKING(QC.out.counts.collect(), DADA2.out.tracking.collect())
 
