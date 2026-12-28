@@ -45,8 +45,10 @@ example, changing `--min_identity` reruns only BLCA and the tables.
 **Test run** (the 12S example in this repository, 2 samples; about a minute on 2 CPUs):
 
 ```bash
-tests/run_test.sh                    # tools on PATH
-tests/run_test.sh -profile docker    # or with the container
+tests/run_test.sh                            # tools on PATH
+tests/run_test.sh -profile docker -resume    # with the container; any profile is combined with 'test'
+# the same without the script (after the first run has unpacked the 12S library):
+nextflow run main.nf -profile test,docker -resume
 ```
 
 ## Inputs
@@ -126,7 +128,7 @@ dropped as errors. This is Anacapa's rule.
 | parameter | default | notes |
 |---|---|---|
 | `--min_identity` | 0.8 | Anacapa `-b` |
-| `--identity_metric` | `aligned` | `aligned` = matches / aligned columns (Anacapa ≥ 2019, Tourmaline); `query` = matches / query length (Anacapa 2018) |
+| `--identity_metric` | `aligned` | `aligned` = matches / aligned columns, counting every inserted and deleted base (close to Anacapa ≥ 2019 and Tourmaline, which ignored insertions); `query` = matches / query length (Anacapa 2018). Deleted reference bases don't lower `query` identity, so a hit with a long deletion can pass `query` and fail `aligned` |
 | `--min_coverage` | 0.8 | fraction of the query inside the alignment; for pairs, of **each** mate. Replaces Anacapa `-p`/`-l`, which compared reference length to query length |
 | `--blca_region` | `shared` | `shared`: score hits on the query positions they all cover; `query`: whole query, uncovered bases count as gaps (old behaviour) |
 | `--blca_aligner` | `sam` | `sam`: alignment columns from bowtie2's CIGAR and MD tags; `muscle`: realign each query with MUSCLE (old behaviour, slower) |
