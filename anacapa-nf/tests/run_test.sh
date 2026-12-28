@@ -1,11 +1,13 @@
 #!/bin/bash
-# Run the 12S example end to end.
+# Run the 12S example end to end, in the current folder.
 #   tests/run_test.sh                       tools already on PATH
 #   tests/run_test.sh -profile docker       or apptainer, conda, mamba, legacy ... (combined with 'test')
 #   tests/run_test.sh -profile docker -resume
+# The 12S reference library is unpacked to $ANACAPA_TEST_DB (default: tests/data/db
+# in the repository).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
-db="$here/tests/data/db"
+db="${ANACAPA_TEST_DB:-$here/tests/data/db}"
 if [ ! -d "$db/12S/12S_bowtie2_database" ]; then
     mkdir -p "$db"
     unzip -q -o "$here/../Example_data/12S_Oct2019.zip" -x '__MACOSX/*' -d "$db"
@@ -24,5 +26,4 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-cd "$here"
-nextflow run main.nf -profile "$profiles" ${args[@]+"${args[@]}"}
+nextflow run "$here/main.nf" -profile "$profiles" --db "$db" ${args[@]+"${args[@]}"}

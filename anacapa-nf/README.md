@@ -18,15 +18,52 @@ on a laptop, a SLURM cluster or in the cloud, inside Docker, Apptainer or a cond
 environment, and it no longer needs the Hoffman2 job templates,
 `anacapa_config.sh`, fastx-toolkit or Python 2.
 
+## Installation
+
+You need Nextflow, Java and the tools. Use one of the following:
+
+**A. conda (no admin rights needed; works on most university clusters).**
+Install [Miniforge](https://github.com/conda-forge/miniforge) if you don't have
+conda. Many HPC centres now ask for Miniforge rather than Anaconda/Miniconda
+because of Anaconda's terms for its `defaults` channel. Miniconda, mamba and
+micromamba also work, because the environment below uses only conda-forge and
+bioconda.
+
+```bash
+git clone https://github.com/limey-bean/Anacapa.git
+conda env create -f Anacapa/anacapa-nf/install/anacapa.yml    # about 1-5 minutes
+conda activate anacapa
+export PATH="$PWD/Anacapa/anacapa-nf/install:$PATH"             # adds the `anacapa` command
+
+anacapa test                 # 12S example, in the current folder
+anacapa --help
+anacapa --input reads/ --db Anacapa_db/ --forward_primers F.txt --reverse_primers R.txt \
+        --merge_lengths lengths.txt --outdir results
+anacapa ... -profile slurm --slurm_queue <partition>            # on a SLURM cluster
+```
+
+Once Anacapa is on bioconda, this becomes `conda create -n anacapa -c conda-forge -c bioconda anacapa`
+(the recipe is in `install/conda-recipe/`).
+
+`anacapa` passes every option to `nextflow run`. Inside the conda environment
+all tools are already on PATH, so no software profile is needed.
+
+**B. Containers.** Build the image once and add `-profile docker` (or
+`apptainer`/`singularity` on clusters):
+`docker build --platform linux/amd64 -t anacapa-nf:2.0.0 -f containers/Dockerfile .`
+
+**C. Let Nextflow create the environment.** With only Nextflow installed,
+`-profile conda` or `-profile mamba` builds the tool environment from
+`environment.yml` on the first run.
+
 ## Quick start
 
 ```bash
 # 1. Nextflow (needs Java 17+)
 curl -s https://get.nextflow.io | bash
 
-# 2. software: build the image once ...
+# 2. software: see Installation above (conda environment, container, or -profile conda)
 docker build --platform linux/amd64 -t anacapa-nf:2.0.0 -f containers/Dockerfile .
-#    ... or use -profile conda / -profile mamba instead (uses environment.yml)
 
 # 3. run
 nextflow run main.nf -profile docker \
@@ -257,7 +294,9 @@ bin/                    anacapa_primers.py, anacapa_quality_trim.py, anacapa_sor
                         anacapa_blca_legacy.py (Anacapa 1.x classifier, for --legacy)
 conf/                   base.config (resources, output locations), test.config
 containers/Dockerfile   image with every tool
-environment.yml         conda environment
+environment.yml         tool environment for -profile conda / mamba
+install/                anacapa.yml (full conda install incl. Nextflow), anacapa (launcher),
+                        conda-recipe/ (bioconda recipe)
 tests/                  run_test.sh, compare_blca.py, test_sam_parsing.py
 ```
 

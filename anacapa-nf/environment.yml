@@ -5,6 +5,7 @@ channels:
 dependencies:
   - python>=3.9
   - numpy
+  - biopython           # only used with --legacy
   - cutadapt>=4.4
   - bowtie2>=2.4
   - muscle=3.8          # only used with --blca_aligner muscle
